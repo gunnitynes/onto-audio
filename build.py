@@ -20,6 +20,7 @@ P = {
   feats=[("springs", "Springs you can see move", "Choose how many springs hang in the tank, how long they are and how unlike each other. Short ones chatter, long ones throw clear echoes. Press KICK to give the tank a knock."),
          ("tail", "A tail as long as you need", "Behind the springs sits a second, smoother reverb that lasts from half a second to a minute. HOLD keeps it ringing while you play on, and DISSOLVE lets it go gently.")],
   more=[("DRIP", "How strong the rising chirp is."), ("CRASH", "How easily the coils hit each other."), ("DRIVE", "The valve that pushes the springs."), ("FELT", "Damps the wire with felt."), ("BOARD", "Swaps the spring for a wooden soundboard."), ("STRIKE", "Sends only the attacks to the tank.")],
+  loops=[("Guitar", "guitar"), ("Floor tom", "floor"), ("Felt piano", "felt2")],      # played live through the plugin
   takes=[("Surf At Night", 1, "guitar", "Guitar into three wet, dripping springs."), ("Heavy Coil", 2, "floor", "A floor tom hitting the tank hard enough to make the springs collide."), ("Piano On Wires", 3, "felt2", "Felt piano on long springs that stiffen when they are struck harder.")]),
  "switchboard": dict(name="SWITCHBOARD", what="Distortion", price=5900, wide=(2788, 1385), tall=(2792, 1492),
   line="Distortion with a separate amplifier for each of the 88 keys, so chords stay clear.",
@@ -103,15 +104,19 @@ specs = """<dl class="specs"><div><dt>Computer</dt><dd>Mac with Apple silicon or
 for id, v in P.items():
     others = [k for k in P if k != id]
     takes = [dict(name=n, src=f"{id}-{i}.m4a", dry=f"dry-{d}.m4a", note=t) for n, i, d, t in v["takes"]]
+    rec = f'''<div class="listen"><script type="application/json">{json.dumps(takes, ensure_ascii=False)}</script><h2>Listen</h2>
+<div class="takes" role="group" aria-label="Recordings">{''.join(f'<button data-take aria-pressed="{"true" if i == 0 else "false"}">{esc(t["name"].title() if t["name"].isupper() else t["name"])}</button>' for i, t in enumerate(takes))}</div>
+<div class="deck"><button class="play" aria-label="Play"></button><canvas role="slider" tabindex="0" aria-label="Position in the recording" aria-valuemin="0"></canvas><span class="time"></span></div>
+<div class="row"><p class="note">{takes[0]['note']}</p><div class="ab" role="group" aria-label="Compare"><button data-dry="0" aria-pressed="true">With {v['name']}</button><button data-dry="1" aria-pressed="false">Without</button></div></div><p class="bad" hidden>The recording could not be loaded. Check your connection and press play again.</p></div>'''
+    loops = v.get("loops"); rig = "" if not loops else f'''<div class="rig"><script type="application/json">{json.dumps(dict(id=id, preset=takes[0]["name"], takes=[dict(name=n, src=f"dry-{d}.m4a") for n, d in loops]))}</script>
+<div class="deck"><button class="play" aria-label="Play"></button><canvas role="slider" tabindex="0" aria-label="Position in the recording" aria-valuemin="0"></canvas><span class="time"></span></div>
+<div class="rigrow"><div class="takes" role="group" aria-label="Recording">{''.join(f'<button data-take aria-pressed="{"true" if i == 0 else "false"}">{n}</button>' for i, (n, d) in enumerate(loops))}</div><div class="ab" role="group" aria-label="Compare"><button data-dry="0" aria-pressed="true">Plugin on</button><button data-dry="1" aria-pressed="false">Plugin off</button></div><label class="vol">Volume<input type="range" min="0" max="100" value="80"></label></div>
+<p class="note" role="status">Press play, then turn any knob: you hear {v['name']} itself, running in your browser.</p></div>'''
     offer = f'<div class="offer"><span class="price">{euro(v["price"])}</span><span class="vatline" data-vatnote>VAT included</span>{buy(id, v["name"])}<a class="try" href="{DOWNLOADS}{v["name"]}-macOS-VST3.zip">Try it free for 14 days</a></div>'
     page(f"plugins/{id}/", f"{v['name']}, {v['what'].lower()}", v["line"], f"""
 <section class="wrap title"><div><h1>{v['name']}</h1><p class="lead">{v['line']}</p></div>{offer}</section>
-<section class="wrap">{live(id)}</section>
-<section class="wrap split"><p class="intro">{v['intro']}</p>
-<div class="listen"><script type="application/json">{json.dumps(takes, ensure_ascii=False)}</script><h2>Listen</h2>
-<div class="takes" role="group" aria-label="Recordings">{''.join(f'<button data-take aria-pressed="{"true" if i == 0 else "false"}">{esc(t["name"].title() if t["name"].isupper() else t["name"])}</button>' for i, t in enumerate(takes))}</div>
-<div class="deck"><button class="play" aria-label="Play"></button><canvas role="slider" tabindex="0" aria-label="Position in the recording" aria-valuemin="0"></canvas><span class="time"></span></div>
-<div class="row"><p class="note">{takes[0]['note']}</p><div class="ab" role="group" aria-label="Compare"><button data-dry="0" aria-pressed="true">With {v['name']}</button><button data-dry="1" aria-pressed="false">Without</button></div></div><p class="bad" hidden>The recording could not be loaded. Check your connection and press play again.</p></div></section>
+<section class="wrap">{live(id)}{rig}</section>
+{f'<section class="wrap split"><p class="intro">{v["intro"]}</p>{rec}</section>' if not rig else f'<section class="wrap split" data-instead hidden><p class="why intro"></p>{rec}</section><section class="wrap"><p class="intro wideintro">{v["intro"]}</p></section>'}
 {''.join(f'<section class="wrap feat"><img src="{{{{R}}}}img/{id}-{pic}.webp" alt="" loading="lazy"><div><h2>{h}</h2><p>{t}</p></div></section>' for pic, h, t in v['feats'])}
 <section class="wrap split"><div><h2>More controls</h2><dl class="more">{''.join(f'<div><dt>{a}</dt><dd>{b}</dd></div>' for a, b in v['more'])}</dl></div><div><h2>What you need</h2>{specs}</div></section>
 <section class="closing"><div class="wrap title"><div><h2>{v['name']}</h2><p>Pay once. 14 days to change your mind.</p></div>{offer}</div></section>
