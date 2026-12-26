@@ -13,6 +13,7 @@ P = {
   feats=[("heads", "Six heads, placed by hand", "Each head is a flag on the tape. Drag it sideways for time and up or down for level. Every head has its own pan, its own feedback, and can read the tape backwards."),
          ("capstan", "A motor with weight", "The tape speed runs through a flywheel. Give it mass and it takes seconds to settle after a chord. With PULL up, the echoes stretch, sink in pitch and darken as you dig in. With PULL off, pitch stays put.")],
   more=[("REGEN", "Feedback up to 110 %, for repeats that build."), ("GRADE", "From worn cassette to mastering deck."), ("WEAR, HISS, DROPOUT", "Tape faults, each fully off at zero."), ("SYNC and SNAP", "Heads lock to note values at your song's tempo."), ("HOLD", "Lifts the record head and keeps the loop."), ("WIPE", "Clears the tape, by hand or every few bars.")],
+  loops=[("Felt piano", "felt3"), ("Thumb piano", "thumb2"), ("Electric piano", "rhodes")],
   takes=[("EMPTY STATION", 1, "felt3", "Felt piano on worn tape. One of the heads reads backwards."), ("SIX SMALL HEADS", 2, "thumb2", "Thumb piano across several heads at uneven distances."), ("THE MOTOR GIVES UP", 3, "rhodes", "Electric piano. The motor slows near the end and the echoes sink with it.")]),
  "springboard": dict(name="SPRINGBOARD", what="Spring reverb", price=4900, wide=(2792, 922), tall=(2792, 1132),
   line="A spring reverb built from the physics of a coiled wire, not from recordings of one.",
@@ -28,6 +29,7 @@ P = {
   feats=[("amps", "One amplifier per key", "In our own measurement on a C major chord, about 2 % of what SWITCHBOARD adds falls outside the notes being played. With one shared amplifier it was about 61 %. INTERMOD fades between the two, so you can hear it for yourself."),
          ("recipe", "Choose which harmonics to add", "Take all of them, only the odd ones, octaves, fifths, organ drawbars or prime numbers. Set how far up they reach and how bright they burn.")],
   more=[("CURVE", "Saturate, clip, fold or starve."), ("TOUCH", "Lets notes clean up as they fade."), ("HAMMER", "Brings back the front of each note."), ("SPLIT", "Different drive for left and right hand."), ("SCATTER", "Places the keys across the stereo field."), ("MIX", "Blends in the untouched sound.")],
+  loops=[("Electric piano", "rhodes"), ("Felt piano", "felt2"), ("Guitar", "guitar2")],
   takes=[("Every Key Its Own Amp", 1, "rhodes", "Electric piano driven hard, yet the chords stay clear."), ("Church Of Valves", 2, "felt2", "Felt piano. Each key adds organ drawbar harmonics of its own."), ("Primes Only", 3, "guitar2", "Guitar with only prime-numbered harmonics, close to bells.")]),
  "seasick": dict(name="SEASICK", what="Wow and flutter", price=3900, wide=(2792, 826), tall=(2718, 1800),
   line="Fine pitch drift, wow and flutter, clean enough for a whole mix.",
@@ -35,6 +37,7 @@ P = {
   feats=[("drift", "Drift that never repeats", "DRIFT wanders slowly and unevenly, like an old machine, and never goes further than the depth you set. FLUTTER adds the quicker shiver on top, measured in cents."),
          ("scenes", "Keep what should stay still", "Hold the bass, the top or the attacks in tune while the rest moves. Let loud playing calm the drift, or let it come home whenever you rest.")],
   more=[("BEND", "A pitch wheel that stays where you leave it."), ("STEREO", "Moves left and right together or apart."), ("MIX", "At 100 % none of the dry sound is left."), ("QUALITY", "The highest setting is for mixing: it adds 300 ms of latency, which your DAW compensates.")],
+  loops=[("Electric piano", "rhodes2"), ("Felt piano", "felt3"), ("Guitar", "guitar")],
   takes=[("Sun On The Cassette", 1, "rhodes2", "Electric piano on a cassette left in the sun."), ("Late Bus Home", 2, "felt3", "Felt piano with slow, uneven wow."), ("Off The Shelf", 3, "guitar", "Guitar. The machine is pulled down by hand and let go.")]),
 }
 BUNDLE = dict(name="All four plugins", price=14900, of=list(P))

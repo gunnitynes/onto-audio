@@ -1,10 +1,10 @@
 // Plays a recording through the plugin itself. The engine runs in the browser's audio thread; the window above is a second
 // copy of the same plugin, which gets the same recording for its picture and passes on every knob that moves.
 import { ROOT } from "./shop.js";
-const RATE = 48000, REST = 45000;
+const RATE = 48000, REST = 12000;
 export function playLive(root, stage, giveUp) {
   const { id, preset, takes } = JSON.parse(root.querySelector("script").textContent), $ = s => root.querySelector(s), cv = $("canvas"), play = $(".play"), tabs = [...root.querySelectorAll("[data-take]")], onoff = [...root.querySelectorAll("[data-dry]")], vol = $("input[type=range]"), say = $(".note");
-  const kept = new Map(), told = say.textContent; let ctx, rig = null, making = null, src = null, sel = 0, at = 0, t0 = 0, dry = false, slow = 0, rest = 0, over = false, want = false, drawn = "";
+  const kept = new Map(), told = say.textContent; let ctx, rig = null, making = null, src = null, sel = 0, at = 0, t0 = 0, dry = false, slow = 0, rest = 0, fading = false, over = false, want = false, drawn = "";
   let sent = null, fed = null, fedTake = -1;      // what the sounding copy knows; which window has which recording
   const watchers = [];
 
@@ -21,7 +21,7 @@ export function playLive(root, stage, giveUp) {
     const into = c.createGain(), wet = c.createGain(), raw = c.createDelay(2), dryG = c.createGain(), out = c.createGain(); raw.delayTime.value = latency / c.sampleRate; wet.gain.value = dry ? 0 : 1; dryG.gain.value = dry ? 1 : 0; out.gain.value = loud();
     into.connect(node).connect(wet).connect(out); into.connect(raw).connect(dryG).connect(out); out.connect(c.destination);
     node.onprocessorerror = () => fail("error");
-    node.port.onmessage = ({ data }) => { if (data.error) fail("error"); if (data.load !== undefined) { root.dataset.load = data.load.toFixed(3); slow = data.load > .85 ? slow + 1 : 0; if (slow >= 2) fail("slow"); } };
+    node.port.onmessage = ({ data }) => { if (data.error) fail("error"); if (data.latency !== undefined) raw.delayTime.value = data.latency / c.sampleRate; if (data.load !== undefined) { root.dataset.load = data.load.toFixed(3); slow = data.load > .85 ? slow + 1 : 0; if (slow >= 2) fail("slow"); } };
     return { node, into, wet, dryG, out };
   }
   const loud = () => (vol.value / 100) ** 2;
@@ -34,12 +34,12 @@ export function playLive(root, stage, giveUp) {
       if (fed !== run) { fed = run; fedTake = -1; if (sent) sent.forEach((v, i) => { M._web_set(i, v); }); M._web_actions(); sent = null; }      // a window opened later takes over the settings you hear
       if (fedTake !== sel && buf()) { fedTake = sel; const b = buf(); for (let c = 0; c < 2; c++) { const p = M._web_loop(c, b.length, b.sampleRate) >> 2; M.HEAPF32.set(b.getChannelData(Math.min(c, b.numberOfChannels - 1)), p); } }
       const now = read(M), set = []; now.forEach((v, i) => { if (!sent || Math.abs(v - sent[i]) > 1e-7) set.push(i, v); }); const act = M._web_actions();
-      if (set.length || act) { rig.node.port.postMessage({ set, act }); if (act && ctx.state === "suspended") wake(); } sent = now;
+      if (set.length || act) { rig.node.port.postMessage({ set, act }); if (!src && (act || !fading)) wake(); } sent = now;
       M._web_follow(pos() * (buf()?.sampleRate || RATE), src ? 1 : 0);
     }
   }
-  function wake() { clearTimeout(rest); rig?.out.gain.cancelScheduledValues(0); rig?.out.gain.setTargetAtTime(loud(), ctx.currentTime, .01); ctx.resume(); if (!src) sleep(); }
-  function sleep() { clearTimeout(rest); rest = setTimeout(() => { if (src || !rig) return; rig.out.gain.setTargetAtTime(0, ctx.currentTime, .3); rest = setTimeout(() => { if (!src) ctx.suspend(); }, 2000); }, REST); }      // the echo may ring out first
+  function wake() { clearTimeout(rest); fading = false; rig?.out.gain.cancelScheduledValues(0); rig?.out.gain.setTargetAtTime(loud(), ctx.currentTime, .01); ctx.resume(); if (!src) sleep(); }
+  function sleep() { clearTimeout(rest); rest = setTimeout(() => { if (src || !rig) return; fading = true; rig.out.gain.setTargetAtTime(0, ctx.currentTime, .8); rest = setTimeout(() => { if (!src) ctx.suspend(); }, 6000); }, REST); }      // the echo may ring out first, but a held loop or tape hiss must not go on for ever
   function roll() {
     const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf(); s.loop = true; at = Math.min(at, dur() - .05); t0 = ctx.currentTime + .03; g.gain.value = 0; g.gain.setTargetAtTime(1, t0, .005); s.connect(g).connect(rig.into); s.start(t0, at); src = { s, g };
   }
@@ -63,7 +63,7 @@ export function playLive(root, stage, giveUp) {
   play.onclick = toggle;
   tabs.forEach((b, i) => b.onclick = () => { if (i === sel) return; const on = !!src || want; halt(); at = 0; sel = i; tabs.forEach((x, k) => x.setAttribute("aria-pressed", k === i)); if (on) start(); else take(i).catch(() => {}); });
   onoff.forEach(b => b.onclick = () => { dry = b.dataset.dry === "1"; onoff.forEach(x => x.setAttribute("aria-pressed", x === b)); if (rig) { rig.wet.gain.setTargetAtTime(dry ? 0 : 1, ctx.currentTime, .015); rig.dryG.gain.setTargetAtTime(dry ? 1 : 0, ctx.currentTime, .015); } });
-  vol.oninput = () => { rig?.out.gain.setTargetAtTime(loud(), ctx.currentTime, .015); };
+  vol.oninput = () => { if (fading) return; rig?.out.gain.setTargetAtTime(loud(), ctx.currentTime, .015); };
   const seek = t => { const on = !!src; halt(); at = Math.max(0, Math.min(dur() - .1, t)); if (on) { wake(); roll(); label(); } };
   cv.onclick = e => { if (dur()) { const r = cv.getBoundingClientRect(); seek((e.clientX - r.left) / r.width * dur()); } };
   cv.onkeydown = e => { const s = { ArrowLeft: -2, ArrowRight: 2 }[e.key]; if (s && dur()) { e.preventDefault(); seek(pos() + s); } };
