@@ -31,8 +31,12 @@ biz.onchange = () => { write("biz", biz.checked); show(); }; vid.oninput = () =>
 pay.onclick = async () => {
   const ids = cart.get(); $("payerr").hidden = true; if (!ids.length) return;
   if (CONFIG.provider === "paddle") { pay.disabled = true; try { await openPaddle(ids); } catch (e) { $("payerr").textContent = e.message + " Nothing was charged. Please try again."; $("payerr").hidden = false; } pay.disabled = false; return; }
-  const gross = cart.sum(), q = quote(gross, country.get(), vat()); rows($("paysums"), q, gross); $("paynow").textContent = `Order and pay ${euro2(q.total)} (test)`; dlg.showModal();
+  const gross = cart.sum(), q = quote(gross, country.get(), vat()); rows($("paysums"), q, gross); $("paidname").value = read("name", ""); $("testerr").hidden = true; dlg.showModal();
 };
-$("paynow").onclick = () => { testOrder({ ids: cart.get(), country: country.get(), vatId: vat(), company: comp.value.trim() }); location.href = ROOT + "order/"; };
+$("payform").onsubmit = async e => {
+  e.preventDefault(); const b = $("paynow"), name = $("paidname").value.trim(); write("name", name); b.disabled = true; b.textContent = "Making your licence..."; $("testerr").hidden = true;
+  try { await testOrder({ ids: cart.get(), country: country.get(), vatId: vat(), company: comp.value.trim(), name }); location.href = ROOT + "order/"; }
+  catch (x) { $("testerr").textContent = x.message; $("testerr").hidden = false; b.disabled = false; b.textContent = "TEST: buy without paying"; }
+};
 $("payno").onclick = () => dlg.close();
 onChange(show);

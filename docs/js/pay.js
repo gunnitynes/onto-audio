@@ -1,5 +1,5 @@
 import { CONFIG } from "./config.js";
-import { ROOT, ITEMS, cart, write, countryName } from "./shop.js";
+import { ROOT, cart, write } from "./shop.js"; import { call, remember } from "./licence.js";
 import { quote, vatPrefix, cleanVatId } from "./tax.js";
 
 let ready;
@@ -21,16 +21,9 @@ export async function openPaddle(ids) {
   (await paddle()).Checkout.open({ items, settings: { displayMode: "overlay", theme: "dark", successUrl: ROOT + "order/" } });
 }
 
-/** The preview: writes a sample order on this device only. No payment details are asked for. */
-export function testOrder({ ids, country, vatId, company }) {
-  const gross = ids.reduce((s, id) => s + ITEMS[id].price, 0), q = quote(gross, country, vatId);
-  const rnd = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("");
-  const plugins = [...new Set(ids.flatMap(id => ITEMS[id].of || [id]))];
-  const order = {
-    no: "TEST-" + rnd(6), at: Date.now(), country, countryName: countryName(country), ...q, gross,
-    vatId: q.kind === "reverse" ? vatPrefix(country) + cleanVatId(country, vatId) : "", company: q.kind === "reverse" ? company : "",
-    lines: ids.map(id => ({ name: ITEMS[id].name, price: ITEMS[id].price })),
-    plugins: plugins.map(id => ({ id, name: ITEMS[id].name, key: `SAMPLE-${rnd(4)}-${rnd(4)}-${rnd(4)}` })),
-  };
-  write("order", order); cart.set([]); return order;
+/** The TEST button: a real order on the licence server, without any payment. It asks for no payment details. */
+export async function testOrder({ ids, country, vatId, company, name }) {
+  const reverse = quote(100, country, vatId).kind === "reverse";
+  const o = await call("/test-order", { items: ids, country, name, vatId: reverse ? vatPrefix(country) + cleanVatId(country, vatId) : "", company: reverse ? company : "" });
+  remember(o); write("latest", o.order); cart.set([]); return o;
 }

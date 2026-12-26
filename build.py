@@ -3,7 +3,8 @@
 All products, prices and texts are in this file; looks are in src/css, behaviour in src/js."""
 import hashlib, html, json, pathlib, re, shutil
 HERE = pathlib.Path(__file__).parent; SRC, OUT = HERE / "src", HERE / "docs"
-PREVIEW = True      # the strip at the top, "noindex", and downloads switched off
+PREVIEW = True      # the strip at the top and "noindex"
+DOWNLOADS = "https://github.com/gunnitynes/onto-audio/releases/download/test-edition/"
 
 P = {
  "spindle": dict(name="SPINDLE", what="Tape delay", price=5900, wide=(2792, 869), tall=(2792, 869),
@@ -59,13 +60,13 @@ def page(path, title, desc, body, script="", cls=""):
 <link rel="stylesheet" href="{R}css/store.css?{ver('css/store.css')}">
 </head><body class="{cls}">
 <a class="skip" href="#main">Skip to content</a>
-{'<p class="strip">Preview of the Onto Audio store. Nothing can be bought or charged yet.</p>' if PREVIEW else ''}
+{'<p class="strip">Test store. You can go through a whole purchase; nothing is charged.</p>' if PREVIEW else ''}
 <header class="top"><a class="logo" href="{R}" aria-label="Onto Audio, home"><img src="{R}img/mark.svg" alt="" width="40" height="40"><span>ONTO AUDIO</span></a>
-<nav aria-label="Main"><a href="{R}#plugins">Plugins</a>{nav('support/','Support')}{nav('about/','About')}<a class="cartlink" href="{R}cart/">Cart<span data-count hidden></span></a></nav></header>
+<nav aria-label="Main"><a href="{R}#plugins">Plugins</a>{nav('licences/','Your licences')}{nav('support/','Support')}{nav('about/','About')}<a class="cartlink" href="{R}cart/">Cart<span data-count hidden></span></a></nav></header>
 <main id="main">{body.replace('{{R}}', R)}</main>
 <footer><div class="foot"><div><img src="{R}img/mark-a.svg" alt="" width="56" height="52"><p>Audio plugins you can try in the browser before you buy.</p></div>
 <ul>{''.join(f'<li><a href="{R}plugins/{k}/">{v["name"]}</a></li>' for k, v in P.items())}</ul>
-<ul><li><a href="{R}support/">Support</a></li><li><a href="{R}refund/">Refunds and withdrawal</a></li><li><a href="{R}about/">About</a></li></ul>
+<ul><li><a href="{R}licences/">Your licences</a></li><li><a href="{R}activate/">Activate without internet</a></li><li><a href="{R}support/">Support</a></li><li><a href="{R}refund/">Refunds and withdrawal</a></li><li><a href="{R}about/">About</a></li></ul>
 <ul><li><a href="{R}terms/">Terms and licence</a></li><li><a href="{R}privacy/">Privacy</a></li><li><a href="{R}company/">Company details</a></li></ul>
 <label class="pick">Country for prices<select data-country id="footcountry"></select></label></div>
 <p class="small">Mac and Audio Units are trademarks of Apple Inc. VST is a trademark of Steinberg Media Technologies GmbH.</p></footer>
@@ -88,7 +89,7 @@ bundle = f"""<section class="bundle"><div class="wrap"><img src="{{{{R}}}}img/ma
 
 first = P["spindle"]
 page("", "Onto Audio: plugins you can try before you buy", "Audio plugins for macOS. Try the real plugin windows in your browser, listen to them, and buy with VAT included.", f"""
-<section class="hero wrap"><div class="herotop"><h1>Turn the knobs before you buy.</h1><p>These are the plugins themselves, running in your browser. Pick one and try every control.</p></div>
+<section class="hero wrap"><div class="herotop"><h1>Turn the knobs before you buy.</h1><p>These are the plugins themselves, running in your browser. Pick one and try every control. Each one also has a free 14-day trial for your DAW.</p></div>
 <div class="tabs" role="group" aria-label="Choose a plugin">{''.join(f'<button data-show="{k}" aria-pressed="{"true" if k == "spindle" else "false"}"><b>{v["name"]}</b><span>{v["what"]}</span></button>' for k, v in P.items())}</div>
 {live('spindle')}
 <div class="under"><p id="showline">{first['line']}</p><a id="showlink" class="go" href="plugins/spindle/">More about SPINDLE</a></div></section>
@@ -102,7 +103,7 @@ specs = """<dl class="specs"><div><dt>Computer</dt><dd>Mac with Apple silicon or
 for id, v in P.items():
     others = [k for k in P if k != id]
     takes = [dict(name=n, src=f"{id}-{i}.m4a", dry=f"dry-{d}.m4a", note=t) for n, i, d, t in v["takes"]]
-    offer = f'<div class="offer"><span class="price">{euro(v["price"])}</span><span class="vatline" data-vatnote>VAT included</span>{buy(id, v["name"])}</div>'
+    offer = f'<div class="offer"><span class="price">{euro(v["price"])}</span><span class="vatline" data-vatnote>VAT included</span>{buy(id, v["name"])}<a class="try" href="{DOWNLOADS}{v["name"]}-macOS-VST3.zip">Try it free for 14 days</a></div>'
     page(f"plugins/{id}/", f"{v['name']}, {v['what'].lower()}", v["line"], f"""
 <section class="wrap title"><div><h1>{v['name']}</h1><p class="lead">{v['line']}</p></div>{offer}</section>
 <section class="wrap">{live(id)}</section>
@@ -129,27 +130,49 @@ page("cart/", "Cart", "Your cart.", """
 <dl id="sums" class="sums" aria-live="polite"></dl><p id="where" class="hint"></p>
 <button id="pay" class="btn wide">Continue to payment</button><p id="payerr" class="bad" role="alert" hidden></p>
 <p class="hint">Payment, invoice and VAT are handled by Paddle, our reseller. By ordering you accept the <a href="{{R}}terms/">terms</a>. You have <a href="{{R}}refund/">14 days</a> to change your mind.</p></aside></div></section>
-<dialog id="payment" aria-labelledby="payhead"><h2 id="payhead">Test payment</h2><p>In the finished store, Paddle's payment window opens here and takes cards, PayPal, Apple Pay and Google Pay. This preview asks for no payment details and charges nothing.</p><dl id="paysums" class="sums"></dl><button id="paynow" class="btn wide">Order and pay</button><button id="payno" class="link">Back to the cart</button></dialog>
+<dialog id="payment" aria-labelledby="payhead"><h2 id="payhead">Payment comes here</h2><p>In the finished store, Paddle's payment window opens at this point and takes cards, PayPal, Apple Pay and Google Pay. For now, the button below skips it. Everything after it is real: the licence key, the download and the activation.</p><dl id="paysums" class="sums"></dl><form id="payform"><label class="field">Name on the licence<input id="paidname" required maxlength="60" autocomplete="name"></label><button id="paynow" class="btn wide">TEST: buy without paying</button></form><p id="testerr" class="bad" role="alert" hidden></p><button id="payno" class="link">Back to the cart</button></dialog>
 """, "cart.js")
 
 page("order/", "Your order", "Your order.", """
 <section class="wrap narrow"><div id="none"><h1>No order here</h1><p>This page shows an order right after you buy, on the same device. Your receipt email has the download links as well.</p><p><a class="btn" href="{{R}}#plugins">See the plugins</a></p></div>
 <div id="mail" hidden><h1>Thank you</h1><p>Your payment went through. The receipt, download links and licence keys are on their way to your email.</p></div>
-<div id="have" hidden><h1>Thank you. It is yours.</h1><p class="lead">This was a test order. A real one also sends this page to your email.</p><ul id="got" class="lines got"></ul>
-<div class="split"><div><h2>Install</h2><ol class="steps"><li>Open the downloaded installer and follow it.</li><li>Start your DAW and rescan plugins if it does not do so by itself.</li><li>Open the plugin and paste its licence key.</li></ol><p><a href="{{R}}support/">Help with installing</a></p></div>
-<div><h2>Receipt</h2><dl id="receipt" class="sums"></dl><p><button id="print" class="link">Print this page</button></p></div></div></div></section>""", "order.js")
+<div id="wait"><h1 id="waithead">Opening your order</h1><p id="waittext">One moment.</p></div>
+<div id="have" hidden><h1 id="havehead">Thank you. It is yours.</h1><p class="lead" id="havelead"></p><ul id="got" class="lines got"></ul>
+<div class="split"><div><h2>Install</h2><p>This test edition is not registered with Apple yet, so macOS blocks it if you download it by hand. The easy way is to open Terminal, paste this line and press Return:</p><p class="cmd"><code id="line"></code> <span id="copyline"></span></p>
+<ol class="steps"><li>Restart your DAW, or rescan its plugins.</li><li>Open the plugin and press Activate in browser. You can also paste the key into the plugin.</li></ol><p><a href="{{R}}support/#install">Installing by hand</a></p></div>
+<div><h2>Receipt</h2><dl id="receipt" class="sums"></dl><p><button id="print" class="link">Print this page</button></p><p id="keep" class="hint" hidden>This browser remembers your order. To open it somewhere else, keep the link to this page. <span id="keeplink"></span></p></div></div></div></section>""", "order.js")
+
+page("licences/", "Your licences", "Your licence keys and the computers they are used on.", """
+<section class="wrap narrow"><h1>Your licences</h1><p class="lead under1">See your keys and the computers they are used on. To change computers, remove the old one here.</p>
+<ul id="mine" class="lines licences"></ul>
+<form id="find" class="form"><label class="field">Licence key<input id="key" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ONTO-XXXXX-XXXXX-XXXXX-XXXXX" maxlength="60"></label><button class="btn">Show this licence</button><p id="finderr" class="bad" role="alert" hidden></p></form></section>""", "licences.js")
+
+page("activate/", "Activate", "Activate a plugin on a computer.", """
+<section class="wrap narrow text"><div id="online" hidden><h1>Activate your plugin</h1><p class="lead" id="what"></p><p>The plugin shows the same code: <b id="code" class="code"></b> If it does not, close this page.</p>
+<form id="linkform" class="form" hidden><div id="linkpick"></div><label class="field">Licence key<input id="linkkey" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ONTO-XXXXX-XXXXX-XXXXX-XXXXX" maxlength="60"></label><button id="linkgo" class="btn">Activate on this computer</button></form>
+<p id="linkerr" class="bad" role="alert" hidden></p><div id="linkdone" class="swap" tabindex="-1" hidden><p><b>Activated.</b> Go back to your music program. The plugin opens by itself in a few seconds.</p></div></div>
+<div id="offline"><h1>Activate without internet</h1><p class="lead">For a studio computer that is never online.</p><ol class="steps"><li>In the plugin choose No internet here?, then Save request file.</li><li>Bring that file to this computer and open it below. You get a licence file back.</li><li>Take the licence file to the studio computer and open it in the plugin.</li></ol>
+<div class="form"><label class="field">Request file<input id="file" type="file" accept=".ontorequest"></label></div><p id="fileerr" class="bad" role="alert" hidden></p>
+<form id="fileform" class="form" hidden><p id="filewhat" class="name"></p><div id="filepick"></div><label class="field">Licence key<input id="filekey" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ONTO-XXXXX-XXXXX-XXXXX-XXXXX" maxlength="60"></label><button id="filego" class="btn">Get the licence file</button><p id="filedone" class="hint" hidden>The licence file is in your downloads.</p></form></div></section>""", "activate.js")
 
 page("support/", "Support", "Installing, licences, VAT and refunds.", """
 <section class="wrap narrow text"><h1>Support</h1><p class="lead">Write to <a href="mailto:support@onto.audio">support@onto.audio</a> with your order number and the name of your DAW.</p>
-<h2>Installing</h2>
+<h2 id="install">Installing</h2>
+<h3>Installing by hand</h3><p>Download the zip file from your order and open it. In Finder choose Go, Go to Folder, type <code>~/Library/Audio/Plug-Ins/VST3</code> and drag the plugin into that folder. This test edition is not registered with Apple yet, so macOS stops it the first time: open System Settings, Privacy and Security, scroll down and press Open Anyway.</p>
 <h3>My DAW does not show the plugin</h3><p>Quit the DAW, start it again and rescan plugins in its settings. In Ableton Live this is under Settings, Plug-Ins: switch on VST3 System Folders and press Rescan.</p>
 <h3>Does it run on Windows?</h3><p>Not yet. The plugins are for macOS 11 or later, on Apple silicon and Intel.</p>
-<h3>Can I use it on two computers?</h3><p>Yes, on up to three computers that you use yourself.</p>
+<h3>Can I use it on two computers?</h3><p>Yes, on up to three computers that you use yourself. <a href="{{R}}licences/">See or remove your computers</a>.</p>
+<h2>Licences</h2>
+<h3>How do I activate a plugin?</h3><p>Open it in your DAW and press Activate in browser, or paste your licence key. It takes a few seconds and is done once per computer.</p>
+<h3>Does the plugin need the internet?</h3><p>Only for the activation. After that it works offline. Now and then it asks our server, quietly, whether the licence was refunded or moved; if there is no answer, it simply keeps working.</p>
+<h3>My studio computer has no internet</h3><p>You can <a href="{{R}}activate/">activate it with a file</a> instead.</p>
+<h3>What happens without a licence?</h3><p>The plugin lets your sound through unchanged. Songs still open, stay in time and keep their settings. There is no noise and no crash.</p>
+<h3>Can I try before I buy?</h3><p>Yes, every plugin has a 14-day trial with everything switched on. Download it, open it and press Start 14-day trial.</p>
 <h2>Buying</h2>
 <h3>Who appears on my card statement?</h3><p>Paddle. They are the reseller for our plugins: they take the payment, send the invoice and pay the VAT to the right country.</p>
 <h3>Can I buy for my company without VAT?</h3><p>Yes, if your company is in the EU and has a valid VAT number. Tick the company box in the cart and enter the number. The invoice then says that your company accounts for the VAT.</p>
 <h3>Why does the VAT change with the country?</h3><p>VAT on downloads is charged at the rate of the country where the buyer lives. The price you pay stays the same, only the VAT inside it differs.</p>
-<h3>I lost my download link</h3><p>Write to us from the email address you bought with and we send it again.</p></section>""")
+<h3>I lost my key</h3><p>Look under <a href="{{R}}licences/">Your licences</a> in the browser you bought with, or write to us from the email address you bought with.</p></section>""")
 
 page("about/", "About", "Who makes the plugins.", """
 <section class="wrap narrow text"><h1>We make plugins around one idea at a time</h1><p class="lead">A motor that hears how hard you play. A spring worked out from the physics of the wire. A separate amplifier for every key.</p>
@@ -162,8 +185,8 @@ page("refund/", "Refunds and withdrawal", "14 days to change your mind.", """
 <p>The money goes back the way you paid, within 14 days of your message. After that the licence key stops working and we ask you to delete the plugin.</p>
 <h2 id="wd">Withdraw from contract here</h2>
 <form id="withdraw" class="form"><label class="field">Order number<input id="orderno" required autocomplete="off"></label><label class="field">Your name<input id="name" required autocomplete="name"></label><label class="field">Email you bought with<input id="mail" type="email" required autocomplete="email"></label><button class="btn">Continue</button></form>
-<div id="confirm" class="swap" tabindex="-1" hidden><p>You are withdrawing from order <b id="cfno"></b>. The confirmation goes to <b id="cfmail"></b>.</p><button id="yes" class="btn dark">Confirm withdrawal</button> <button id="back" class="link">Go back</button></div>
-<div id="done" class="swap" tabindex="-1" hidden><p><b>This is where the buyer sees that it worked.</b> In the finished store the withdrawal is recorded at <span id="donetime"></span> and a confirmation email is sent at once. The preview sent nothing.</p></div></section>""", "refund.js")
+<div id="confirm" class="swap" tabindex="-1" hidden><p>You are withdrawing from order <b id="cfno"></b>. The confirmation goes to <b id="cfmail"></b>.</p><button id="yes" class="btn dark">Confirm withdrawal</button> <button id="back" class="link">Go back</button></div><p id="wderr" class="bad" role="alert" hidden></p>
+<div id="done" class="swap" tabindex="-1" hidden><p><b>Your withdrawal is recorded</b>, <span id="donetime"></span>. The licence key has stopped working, and the plugin locks the next time it is online. In the finished store the money goes back and a confirmation email is sent; the test store does neither.</p></div></section>""", "refund.js")
 
 todo = lambda s: f'<mark>{s}</mark>'
 draft = '<p class="draft">Draft for the partners. A lawyer should read it before the store opens. Marked parts are still to be filled in.</p>'
@@ -171,7 +194,9 @@ page("terms/", "Terms and licence", "Terms of sale and licence.", f"""
 <section class="wrap narrow text"><h1>Terms and licence</h1>{draft}
 <h2>Who sells to you</h2><p>The plugins are made by {todo('registered company name')}, called Onto Audio here. Orders are handled by our online reseller Paddle, who is the seller named on your invoice. Paddle's buyer terms apply to the payment.</p>
 <h2>What you get</h2><p>A licence to use the plugin without a time limit, for one person, on up to three computers that person uses. You may use it in any music or sound work, paid or unpaid. Nothing you make with it belongs to us.</p>
-<h2>What is not allowed</h2><p>Sharing, renting or reselling the plugin or its licence key, or passing on changed copies of it. Rights that the law gives you, such as studying the software where that is allowed, are not affected.</p>
+<h2>What is not allowed</h2><p>Sharing, renting or reselling the plugin or its licence key, or passing on changed copies of it. Getting around the licence check is not allowed either. Rights that the law gives you, such as studying the software where that is allowed, are not affected.</p>
+<h2>Activation</h2><p>The plugin is activated once on each computer, over the internet or with a file. After that it works without a connection. You can remove a computer yourself and use its place for another, up to six times a year; after that, write to us. If we ever stop running the licence server, activated plugins keep working, and we will release a version that needs no activation.</p>
+<h2>Trial</h2><p>Each plugin can be tried for 14 days on a computer, free and without giving us your name.</p>
 <h2>Updates</h2><p>Updates within version 1 are free. We tell you by email when an update matters for security or for your DAW, if you have bought from us.</p>
 <h2>Price and VAT</h2><p>Prices are in euros. Where VAT applies, it is included in the price shown.</p>
 <h2>Changing your mind</h2><p>You can withdraw within 14 days, also after downloading. <a href="{{{{R}}}}refund/">Withdraw here</a>.</p>
@@ -180,8 +205,9 @@ page("terms/", "Terms and licence", "Terms of sale and licence.", f"""
 page("privacy/", "Privacy", "What we store and why.", f"""
 <section class="wrap narrow text"><h1>Privacy</h1>{draft}
 <h2>Looking around</h2><p>There are no tracking cookies and no advertising on this site, and we use no analytics. The plugins you try run inside your own browser. Files you drop on them are not uploaded.</p>
-<h2>What stays on your device</h2><p>Your cart, your chosen country, company details you type in the cart and your latest order are kept in your browser's storage, so that they are there when you come back. You can clear them in your browser.</p>
+<h2>What stays on your device</h2><p>Your cart, your chosen country, company details you type in the cart and the links to your orders are kept in your browser's storage, so that they are there when you come back. You can clear them in your browser.</p>
 <h2>When you buy</h2><p>Paddle collects your email, country, address where needed and payment details to take the payment, send the invoice and pay VAT. We receive your email, country and what you bought, to deliver the plugin and help you later. We never see your card number.</p>
+<h2>When you activate or try a plugin</h2><p>The plugin sends your licence key, a one-way code made from the computer's hardware number, and the kind of Mac it is. We keep the code, the kind of Mac and the date, so that a licence works on three computers and a trial starts once. The hardware number itself is not sent. About once a day, when it is online, the plugin sends the code again to ask whether the licence still stands. It sends nothing about you or your music.</p><p>To stop abuse we count requests per internet address, using a code that changes and is deleted, not the address. The licence server runs at Cloudflare.</p>
 <h2>Hosting</h2><p>The site is served by {todo('final hosting provider')}, which sees your IP address when it sends you a page.</p>
 <h2>Your rights</h2><p>You can ask what we hold about you, have it corrected or deleted, and complain to your data protection authority. Write to {todo('privacy contact')}.</p></section>""")
 page("company/", "Company details", "Who is behind Onto Audio.", f"""
@@ -191,6 +217,7 @@ page("company/", "Company details", "Who is behind Onto Audio.", f"""
 if __name__ == "__main__":
     for d in ("css", "js", "fonts", "live", "audio", "img"):
         shutil.rmtree(OUT / d, ignore_errors=True); shutil.copytree(SRC / d, OUT / d)
+    shutil.copy(SRC / "install.sh", OUT / "install.sh")
     (OUT / ".nojekyll").write_text(""); (OUT / "robots.txt").write_text("User-agent: *\nDisallow: /\n" if PREVIEW else "User-agent: *\nAllow: /\n")
     shutil.copy(OUT / "order/index.html", OUT / "404.html")
     print("built", sum(1 for _ in OUT.rglob("*") if _.is_file()), "files")
