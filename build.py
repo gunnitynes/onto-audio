@@ -176,7 +176,7 @@ page("terms/", "Terms and licence", "Terms of sale and licence.", f"""
 <h2>Price and VAT</h2><p>Prices are in euros. Where VAT applies, it is included in the price shown.</p>
 <h2>Changing your mind</h2><p>You can withdraw within 14 days, also after downloading. <a href="{{{{R}}}}refund/">Withdraw here</a>.</p>
 <h2>If something is wrong</h2><p>Your legal rights as a consumer apply if a plugin is faulty. Write to us first and we will try to fix it.</p>
-<h2>Law</h2><p>These terms follow the law of {todo('country of the company')}. If you are a consumer, the protections of the country you live in still apply.</p></section>""")
+<h2>Law</h2><p>These terms follow the law of {todo('Estonia, to be confirmed')}. If you are a consumer, the protections of the country you live in still apply.</p></section>""")
 page("privacy/", "Privacy", "What we store and why.", f"""
 <section class="wrap narrow text"><h1>Privacy</h1>{draft}
 <h2>Looking around</h2><p>There are no tracking cookies and no advertising on this site, and we use no analytics. The plugins you try run inside your own browser. Files you drop on them are not uploaded.</p>
@@ -186,7 +186,7 @@ page("privacy/", "Privacy", "What we store and why.", f"""
 <h2>Your rights</h2><p>You can ask what we hold about you, have it corrected or deleted, and complain to your data protection authority. Write to {todo('privacy contact')}.</p></section>""")
 page("company/", "Company details", "Who is behind Onto Audio.", f"""
 <section class="wrap narrow text"><h1>Company details</h1>{draft}
-<dl class="specs"><div><dt>Company</dt><dd>{todo('registered name and legal form')}</dd></div><div><dt>Address</dt><dd>{todo('street, postcode, city, country')}</dd></div><div><dt>Represented by</dt><dd>{todo('names of the directors')}</dd></div><div><dt>Register</dt><dd>{todo('company register and number')}</dd></div><div><dt>VAT number</dt><dd>{todo('VAT number')}</dd></div><div><dt>Email</dt><dd>support@onto.audio</dd></div></dl></section>""")
+<dl class="specs"><div><dt>Company</dt><dd>{todo('registered name, for example Onto Audio OÜ')}</dd></div><div><dt>Address</dt><dd>{todo('street, postcode, city')}, {todo('Estonia, to be confirmed')}</dd></div><div><dt>Represented by</dt><dd>{todo('names of the directors')}</dd></div><div><dt>Register</dt><dd>Estonian Business Register, {todo('registry code')}</dd></div><div><dt>VAT number</dt><dd>{todo('EE and nine digits, if registered for VAT')}</dd></div><div><dt>Email</dt><dd>support@onto.audio</dd></div></dl></section>""")
 
 if __name__ == "__main__":
     for d in ("css", "js", "fonts", "live", "audio", "img"):
