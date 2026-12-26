@@ -50,6 +50,10 @@ items["all-four"] = BUNDLE
 def ver(path): return hashlib.sha1((SRC / path).read_bytes()).hexdigest()[:8]
 def buy(id, name, cls=""): return f'<button class="btn {cls}" data-add="{id}" data-label="Add to cart" data-name="{esc(name)}">Add to cart</button>'
 
+# a press that comes before the page's code has arrived is kept, and carried out when it is there (js/product.js)
+EARLY = """<script>addEventListener("click",e=>{const b=!window.ready&&e.target.closest(".rig .play,.live .open");if(b){window.early=b;b.classList.add("busy")}},true)</script>
+<link rel="modulepreload" href="@js/playlive.js"><link rel="modulepreload" href="@js/live.js"><link rel="modulepreload" href="@js/listen.js"><link rel="modulepreload" href="@js/shop.js">
+"""
 def page(path, title, desc, body, script="", cls=""):
     depth = path.count("/"); R = "../" * depth or "./"
     def nav(href, label): return f'<a href="{R}{href}"' + (' aria-current="page"' if path == href else "") + f">{label}</a>"
@@ -76,7 +80,7 @@ def page(path, title, desc, body, script="", cls=""):
 <p class="small">Mac and Audio Units are trademarks of Apple Inc. VST is a trademark of Steinberg Media Technologies GmbH.</p></footer>
 <p id="say" class="sr" role="status"></p>
 <script type="application/json" id="items">{json.dumps(items, ensure_ascii=False, separators=(',', ':'))}</script>
-<script type="module" src="{R}js/{script or 'shop.js'}"></script>
+{EARLY.replace("@", R) if script == "product.js" else ""}<script type="module" src="{R}js/{script or 'shop.js'}"></script>
 </body></html>"""
     f = OUT / path / "index.html"; f.parent.mkdir(parents=True, exist_ok=True); f.write_text(doc)
 

@@ -2,6 +2,8 @@
 // copy of the same plugin, which gets the same recording for its picture and passes on every knob that moves.
 import { ROOT } from "./shop.js";
 const RATE = 48000, REST = 12000;
+// a download that fails is tried again twice; after that it is the connection's fault (net), never the browser's
+const get = async (url, left = 2) => { try { const r = await fetch(url); if (!r.ok) throw 0; return await new Response(r.body).arrayBuffer(); } catch { if (!left) throw Object.assign(new Error("not loaded: " + url), { net: true }); await new Promise(ok => setTimeout(ok, 600)); return get(url, left - 1); } };
 export function playLive(root, stage, giveUp) {
   const { id, preset, takes } = JSON.parse(root.querySelector("script").textContent), $ = s => root.querySelector(s), cv = $("canvas"), play = $(".play"), tabs = [...root.querySelectorAll("[data-take]")], onoff = [...root.querySelectorAll("[data-dry]")], vol = $("input[type=range]"), say = $(".note");
   const kept = new Map(), told = say.textContent; let ctx, rig = null, making = null, src = null, sel = 0, at = 0, t0 = 0, dry = false, slow = 0, rest = 0, fading = false, over = false, want = false, drawn = "";
@@ -9,12 +11,17 @@ export function playLive(root, stage, giveUp) {
   const watchers = [];
 
   const context = () => { if (!ctx) { try { ctx = new AudioContext({ sampleRate: RATE, latencyHint: 0.05 }); } catch { ctx = new AudioContext(); } try { navigator.audioSession.type = "playback"; } catch {} } return ctx; };
-  const take = i => { const f = takes[i].src; if (!kept.has(f)) { const e = {}; e.ready = fetch(ROOT + "audio/" + f).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new OfflineAudioContext(2, 1, RATE).decodeAudioData(b)).then(b => { e.buf = b; const n = 400, c = b.getChannelData(0), s = Math.floor(b.length / n); e.peaks = Float32Array.from({ length: n }, (_, k) => { let m = 0; for (let j = k * s; j < (k + 1) * s; j += 5) m = Math.max(m, Math.abs(c[j])); return m; }); return e; }).catch(x => { kept.delete(f); throw x; }); kept.set(f, e); } return kept.get(f).ready; };
+  const take = i => { const f = takes[i].src; if (!kept.has(f)) { const e = {}; e.ready = get(ROOT + "audio/" + f).then(b => new OfflineAudioContext(2, 1, RATE).decodeAudioData(b)).then(b => { e.buf = b; const n = 400, c = b.getChannelData(0), s = Math.floor(b.length / n); e.peaks = Float32Array.from({ length: n }, (_, k) => { let m = 0; for (let j = k * s; j < (k + 1) * s; j += 5) m = Math.max(m, Math.abs(c[j])); return m; }); return e; }).catch(x => { kept.delete(f); throw x; }); kept.set(f, e); } return kept.get(f).ready; };
   const buf = () => kept.get(takes[sel].src)?.buf, dur = () => buf()?.duration || 0, pos = () => src && dur() ? (at + Math.max(0, ctx.currentTime - t0)) % dur() : at;
 
+  /** the browser does not say why code for the audio thread failed to load: fetch the same files to find out */
+  async function module(c, left = 2) {
+    try { await c.audioWorklet.addModule(ROOT + `live/${id}-sound.js`); }
+    catch (e) { if (!left) throw e; await Promise.all([`${id}-sound`, "sound-first", id, "sound"].map(f => get(ROOT + `live/${f}.js`))); await new Promise(ok => setTimeout(ok, 300)); return module(c, left - 1); }
+  }
   async function make() {
     const c = context(); if (!c.audioWorklet || !window.AudioWorkletNode) throw new Error("no audio thread");
-    const [wasm] = await Promise.all([fetch(ROOT + `live/${id}.wasm.gz`).then(r => { if (!r.ok) throw new Error("not found"); return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(); }), c.audioWorklet.addModule(ROOT + `live/${id}-sound.js`)]);
+    const [wasm] = await Promise.all([get(ROOT + `live/${id}.wasm.gz`).then(b => new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()), module(c)]);
     const run = stage.current(), values = run ? read(run.M) : null; sent = values; fed = run;
     const node = new AudioWorkletNode(c, "onto-plugin", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: "explicit", processorOptions: { wasm, values, preset } });
     const latency = await new Promise((ok, no) => { const t = setTimeout(() => no(new Error("too slow to start")), 20000); node.onprocessorerror = () => no(new Error("stopped")); node.port.onmessage = ({ data }) => { if (data.ready) { clearTimeout(t); if (!sent) sent = Float32Array.from(data.values); ok(data.latency); } else if (data.error) no(new Error(data.error)); }; });
@@ -46,7 +53,7 @@ export function playLive(root, stage, giveUp) {
   function halt() { if (!src) return; at = pos(); const o = src; src = null; o.g.gain.setTargetAtTime(0, ctx.currentTime, .008); o.s.stop(ctx.currentTime + .08); sleep(); }
   async function start() {
     if (over) return; want = true; context().resume(); label();      // inside the click, or the browser keeps it silent
-    try { await Promise.all([take(sel), rig ? 0 : (making ||= make().then(r => { rig = r; }))]); } catch (e) { console.warn(e); making = null; want = false; if (!rig && !(e === 0 || e instanceof TypeError && !navigator.onLine)) return fail("error"); say.textContent = "The sound could not be loaded. Check your connection and press play again."; label(); return; }
+    try { await Promise.all([take(sel), rig ? 0 : (making ||= make().then(r => { rig = r; }, e => { making = null; throw e; }))]); } catch (e) { console.warn(e); want = false; if (!e?.net) return fail("error"); say.textContent = "The sound could not be loaded. Check your connection and press play again."; label(); return; }
     if (!want || src || over) return; wake(); roll(); say.textContent = told; label();
   }
   function stop() { want = false; halt(); label(); }
@@ -61,6 +68,7 @@ export function playLive(root, stage, giveUp) {
   const loop = () => { if (over) return; try { carry(); } catch (e) { console.warn(e); } draw(); requestAnimationFrame(loop); };
   const toggle = () => src || want ? stop() : start();
   play.onclick = toggle;
+  addEventListener("pointerup", () => { if (src && ctx.state !== "running") ctx.resume(); });      // some browsers want one more touch before they give sound
   tabs.forEach((b, i) => b.onclick = () => { if (i === sel) return; const on = !!src || want; halt(); at = 0; sel = i; tabs.forEach((x, k) => x.setAttribute("aria-pressed", k === i)); if (on) start(); else take(i).catch(() => {}); });
   onoff.forEach(b => b.onclick = () => { dry = b.dataset.dry === "1"; onoff.forEach(x => x.setAttribute("aria-pressed", x === b)); if (rig) { rig.wet.gain.setTargetAtTime(dry ? 0 : 1, ctx.currentTime, .015); rig.dryG.gain.setTargetAtTime(dry ? 1 : 0, ctx.currentTime, .015); } });
   vol.oninput = () => { if (fading) return; rig?.out.gain.setTargetAtTime(loud(), ctx.currentTime, .015); };
