@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cart | Onto Audio</title><meta name="description" content="Your cart.">
+<meta name="robots" content="noindex,nofollow">
+<meta property="og:title" content="Cart | Onto Audio"><meta property="og:description" content="Your cart."><meta property="og:site_name" content="Onto Audio">
+<meta name="theme-color" content="#202020"><link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../fonts/albert.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/store.css?dbbecdd3">
+</head><body class="">
+<a class="skip" href="#main">Skip to content</a>
+<p class="strip">Preview of the Onto Audio store. Nothing can be bought or charged yet.</p>
+<header class="top"><a class="logo" href="../" aria-label="Onto Audio, home"><img src="../img/mark.svg" alt="" width="40" height="40"><span>ONTO AUDIO</span></a>
+<nav aria-label="Main"><a href="../#plugins">Plugins</a><a href="../support/">Support</a><a href="../about/">About</a><a class="cartlink" href="../cart/">Cart<span data-count hidden></span></a></nav></header>
+<main id="main">
+<section class="wrap narrow"><h1 id="carthead" tabindex="-1">Cart</h1>
+<div id="empty" hidden><p>Your cart is empty.</p><p><a class="btn" href="../#plugins">See the plugins</a></p></div>
+<div id="full" class="checkout" hidden><div><ul id="lines" class="lines"></ul>
+<div id="swap" class="swap" hidden><p id="swaptext"></p><button id="swapbtn" class="btn dark">Switch to the bundle</button></div></div>
+<aside><h2>Your order</h2>
+<label class="field">Country<select data-country id="country"></select></label>
+<div id="bizbox"><label class="check"><input type="checkbox" id="biz"> I am buying for a company with a VAT number</label>
+<div id="bizfields" hidden><label class="field">Company name<input id="company" autocomplete="organization"></label><label class="field">VAT number<input id="vatid" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="vatsay"></label><p id="vatsay" class="hint"></p></div></div>
+<dl id="sums" class="sums" aria-live="polite"></dl><p id="where" class="hint"></p>
+<button id="pay" class="btn wide">Continue to payment</button><p id="payerr" class="bad" role="alert" hidden></p>
+<p class="hint">Payment, invoice and VAT are handled by Paddle, our reseller. By ordering you accept the <a href="../terms/">terms</a>. You have <a href="../refund/">14 days</a> to change your mind.</p></aside></div></section>
+<dialog id="payment" aria-labelledby="payhead"><h2 id="payhead">Test payment</h2><p>In the finished store, Paddle's payment window opens here and takes cards, PayPal, Apple Pay and Google Pay. This preview asks for no payment details and charges nothing.</p><dl id="paysums" class="sums"></dl><button id="paynow" class="btn wide">Order and pay</button><button id="payno" class="link">Back to the cart</button></dialog>
+</main>
+<footer><div class="foot"><div><img src="../img/mark-a.svg" alt="" width="56" height="52"><p>Audio plugins you can try in the browser before you buy.</p></div>
+<ul><li><a href="../plugins/spindle/">SPINDLE</a></li><li><a href="../plugins/springboard/">SPRINGBOARD</a></li><li><a href="../plugins/switchboard/">SWITCHBOARD</a></li><li><a href="../plugins/seasick/">SEASICK</a></li></ul>
+<ul><li><a href="../support/">Support</a></li><li><a href="../refund/">Refunds and withdrawal</a></li><li><a href="../about/">About</a></li></ul>
+<ul><li><a href="../terms/">Terms and licence</a></li><li><a href="../privacy/">Privacy</a></li><li><a href="../company/">Company details</a></li></ul>
+<label class="pick">Country for prices<select data-country id="footcountry"></select></label></div>
+<p class="small">Mac and Audio Units are trademarks of Apple Inc. VST is a trademark of Steinberg Media Technologies GmbH.</p></footer>
+<p id="say" class="sr" role="status"></p>
+<script type="application/json" id="items">{"spindle":{"name":"SPINDLE","what":"Tape delay","price":5900,"line":"A tape delay with up to six heads and a motor that can answer to your playing.","preset":"EMPTY STATION","wide":[2792,869],"tall":[2792,869]},"springboard":{"name":"SPRINGBOARD","what":"Spring reverb","price":4900,"line":"A spring reverb built from the physics of a coiled wire, not from recordings of one.","preset":"Surf At Night","wide":[2792,922],"tall":[2792,1132]},"switchboard":{"name":"SWITCHBOARD","what":"Distortion","price":5900,"line":"Distortion with a separate amplifier for each of the 88 keys, so chords stay clear.","preset":"Every Key Its Own Amp","wide":[2788,1385],"tall":[2792,1492]},"seasick":{"name":"SEASICK","what":"Wow and flutter","price":3900,"line":"Fine pitch drift, wow and flutter, clean enough for a whole mix.","preset":"Sun On The Cassette","wide":[2792,826],"tall":[2718,1800]},"all-four":{"name":"All four plugins","price":14900,"of":["spindle","springboard","switchboard","seasick"]}}</script>
+<script type="module" src="../js/cart.js"></script>
+</body></html>
